@@ -221,5 +221,6 @@ int main() {
     run_test("tests/test_unit_prop.cnf");
     run_test("tests/test_pure_literal.cnf");
     run_test("tests/test_backtrack.cnf");
+    run_test("tests/sudoku_4x4.cnf");
     return 0;
 }
