@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define MAX_VARS 1000
 #define MAX_CLAUSES 5000
@@ -198,12 +199,16 @@ void run_test(const char *path) {
 
     decisions = 0;
     backtracks = 0;
+
+    clock_t start = clock();
     int sat = dpll(&f);
+    clock_t end = clock();
+    double ms = (double)(end - start) * 1000.0 / CLOCKS_PER_SEC;
 
     printf("=== Test: %s ===\n", path);
     printf("So bien: %d | So menh de: %d\n", f.num_vars, f.num_clauses);
     printf("Ket qua: %s\n", sat ? "SAT" : "UNSAT");
-    printf("Decisions: %d | Backtracks: %d\n", decisions, backtracks);
+    printf("Decisions: %d | Backtracks: %d | Thoi gian: %.3f ms\n", decisions, backtracks, ms);
     if (sat) {
         printf("Phep gan:");
         for (int v = 1; v <= f.num_vars; v++) {
@@ -222,5 +227,6 @@ int main() {
     run_test("tests/test_pure_literal.cnf");
     run_test("tests/test_backtrack.cnf");
     run_test("tests/sudoku_4x4.cnf");
+    run_test("tests/sudoku_6x6.cnf");
     return 0;
 }
