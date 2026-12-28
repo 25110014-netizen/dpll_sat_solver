@@ -216,10 +216,28 @@ void run_test(const char *path) {
             printf(" %d", val);
         }
         printf("\n");
+
+        /* Xuat danh sach bien True ra file de verify_sudoku.c doc */
+        const char *sol_path = NULL;
+        if (strstr(path, "sudoku_4x4.cnf") != NULL) {
+            sol_path = "evidence/sol_4x4.txt";
+        } else if (strstr(path, "sudoku_6x6.cnf") != NULL) {
+            sol_path = "evidence/sol_6x6.txt";
+        }
+        if (sol_path != NULL) {
+            FILE *fp = fopen(sol_path, "w");
+            if (fp) {
+                for (int v = 1; v <= f.num_vars; v++) {
+                    if (f.assignment[v] != -1) {
+                        fprintf(fp, "%d ", v);
+                    }
+                }
+                fclose(fp);
+            }
+        }
     }
     printf("\n");
 }
-
 int main() {
     run_test("tests/test_sat.cnf");
     run_test("tests/test_unsat.cnf");
