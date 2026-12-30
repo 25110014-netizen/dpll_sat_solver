@@ -17,6 +17,7 @@ typedef struct {
 
 int decisions = 0;
 int backtracks = 0;
+int use_heuristic = 0; // 0: Sequential (co ban), 1: Most Frequent Variable (heuristic)
 
 void init_formula(CNFFormula *f) {
     f->num_vars = 0;
@@ -155,12 +156,43 @@ void pure_literal_eliminate(CNFFormula *f) {
     }
 }
 
-// Chiến lược chọn biến rẽ nhánh (chọn biến chưa gán đầu tiên)
+// Chiến lược chọn biến rẽ nhánh
 int choose_variable(const CNFFormula *f) {
-    for (int v = 1; v <= f->num_vars; v++) {
-        if (f->assignment[v] == 0) return v;
+    if (!use_heuristic) {
+        // Cách cũ: chọn biến chưa gán đầu tiên (tuần tự)
+        for (int v = 1; v <= f->num_vars; v++) {
+            if (f->assignment[v] == 0) return v;
+        }
+        return 0;
     }
-    return 0;
+
+    // Heuristic: Most Frequent Variable trong các mệnh đề chưa thỏa mãn
+    int freq[MAX_VARS + 1] = {0};
+    for (int i = 0; i < f->num_clauses; i++) {
+        int clause_sat = 0;
+        for (int j = 0; j < f->clause_len[i]; j++) {
+            if (eval_literal(f, f->clauses[i][j]) == 1) {
+                clause_sat = 1;
+                break;
+            }
+        }
+        if (clause_sat) continue;
+
+        for (int j = 0; j < f->clause_len[i]; j++) {
+            int v = abs(f->clauses[i][j]);
+            if (f->assignment[v] == 0) freq[v]++;
+        }
+    }
+
+    int best_var = 0;
+    int best_count = -1;
+    for (int v = 1; v <= f->num_vars; v++) {
+        if (f->assignment[v] == 0 && freq[v] > best_count) {
+            best_count = freq[v];
+            best_var = v;
+        }
+    }
+    return best_var;
 }
 
 // Hạng mục 3: Thuật toán quay lui DPLL
@@ -205,7 +237,7 @@ void run_test(const char *path) {
     clock_t end = clock();
     double ms = (double)(end - start) * 1000.0 / CLOCKS_PER_SEC;
 
-    printf("=== Test: %s ===\n", path);
+    printf("=== Test: %s [%s] ===\n", path, use_heuristic ? "HEURISTIC: Most-Frequent" : "SEQUENTIAL");
     printf("So bien: %d | So menh de: %d\n", f.num_vars, f.num_clauses);
     printf("Ket qua: %s\n", sat ? "SAT" : "UNSAT");
     printf("Decisions: %d | Backtracks: %d | Thoi gian: %.3f ms\n", decisions, backtracks, ms);
@@ -238,13 +270,28 @@ void run_test(const char *path) {
     }
     printf("\n");
 }
+
 int main() {
+    use_heuristic = 0;
     run_test("tests/test_sat.cnf");
     run_test("tests/test_unsat.cnf");
     run_test("tests/test_unit_prop.cnf");
     run_test("tests/test_pure_literal.cnf");
     run_test("tests/test_backtrack.cnf");
-    run_test("tests/sudoku_4x4.cnf");
-    run_test("tests/sudoku_6x6.cnf");
+
+    printf("=== BENCHMARK SO SANH: SEQUENTIAL vs MOST-FREQUENT HEURISTIC ===\n\n");
+
+    const char *sudoku_tests[] = {
+        "tests/sudoku_4x4.cnf",
+        "tests/sudoku_6x6.cnf"
+    };
+    for (int i = 0; i < 2; i++) {
+        use_heuristic = 0;
+        run_test(sudoku_tests[i]);
+
+        use_heuristic = 1;
+        run_test(sudoku_tests[i]);
+        printf("----------------------------------------------------------\n\n");
+    }
     return 0;
 }
