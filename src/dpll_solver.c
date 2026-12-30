@@ -279,7 +279,7 @@ int main() {
     run_test("tests/test_pure_literal.cnf");
     run_test("tests/test_backtrack.cnf");
 
-    printf("=== BENCHMARK SO SANH: SEQUENTIAL vs MOST-FREQUENT HEURISTIC ===\n\n");
+    printf(" BENCHMARK SO SANH: SEQUENTIAL vs MOST-FREQUENT HEURISTIC \n");
 
     const char *sudoku_tests[] = {
         "tests/sudoku_4x4.cnf",
